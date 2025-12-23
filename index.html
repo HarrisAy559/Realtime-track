@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nigeria Real-Time Location Tracker - Educational</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0 30px;
+            background: linear-gradient(to right, #008751, #ffffff, #008751);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(to right, #008751, #ffffff, #008751);
+        }
+        
+        h1 {
+            color: #1c3a2a;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #555;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .content-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .map-container {
+            flex: 2;
+            min-width: 300px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 10px;
+        }
+        
+        .info-panel {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: #1c3a2a;
+            font-size: 1.4rem;
+        }
+        
+        .panel-title i {
+            color: #008751;
+        }
+        
+        .location-info {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .info-value {
+            color: #1c3a2a;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: #008751;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #006b41;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn:disabled:hover {
+            transform: none;
+            background-color: #008751;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 500;
+        }
+        
+        .status-active {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .status-inactive {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .dot-active {
+            background-color: #4caf50;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .dot-inactive {
+            background-color: #f44336;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .educational-note {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        
+        .educational-note h3 {
+            color: #0d47a1;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .educational-note p {
+            margin-bottom: 10px;
+        }
+        
+        .privacy-notice {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffb300;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        @media (max-width: 768px) {
+            .content-wrapper {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            #map {
+                height: 400px;
+            }
+        }
+        
+        .nigerian-flag {
+            width: 30px;
+            height: 20px;
+            display: inline-block;
+            background: linear-gradient(to bottom, #008751 33%, #ffffff 33%, #ffffff 66%, #008751 66%);
+            border: 1px solid #ddd;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Nigeria Real-Time Location Tracker <span class="nigerian-flag"></span></h1>
+            <p class="subtitle">An educational tool demonstrating how geolocation works in web browsers. This tool only works with your explicit permission and does not store any location data.</p>
+        </header>
+        
+        <div class="content-wrapper">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+            
+            <div class="info-panel">
+                <div class="panel-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <h2>Location Information</h2>
+                </div>
+                
+                <div class="location-info">
+                    <div class="info-item">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value" id="status">Not Tracking</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Latitude:</span>
+                        <span class="info-value" id="latitude">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Longitude:</span>
+                        <span class="info-value" id="longitude">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Accuracy:</span>
+                        <span class="info-value" id="accuracy">-- meters</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Nearest City:</span>
+                        <span class="info-value" id="city">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Last Update:</span>
+                        <span class="info-value" id="lastUpdate">--</span>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button id="startBtn" class="btn btn-primary">
+                        <i class="fas fa-satellite"></i> Start Real-Time Tracking
+                    </button>
+                    <button id="stopBtn" class="btn btn-secondary" disabled>
+                        <i class="fas fa-stop-circle"></i> Stop Tracking
+                    </button>
+                    <button id="simulateBtn" class="btn btn-secondary">
+                        <i class="fas fa-map-pin"></i> Simulate Nigerian Location
+                    </button>
+                </div>
+                
+                <div id="statusIndicator" class="status-indicator status-inactive">
+                    <span class="status-dot dot-inactive"></span>
+                    <span id="statusText">Tracking Inactive</span>
+                </div>
+                
+                <div class="privacy-notice">
+                    <i class="fas fa-shield-alt"></i> 
+                    <strong>Privacy Notice:</strong> This tool runs entirely in your browser. No location data is sent to any server. Your location is only accessed with your explicit permission.
+                </div>
+            </div>
+        </div>
+        
+        <div class="educational-note">
+            <h3><i class="fas fa-graduation-cap"></i> Educational Information</h3>
+            <p><strong>How This Works:</strong> This application uses the browser's Geolocation API to access your device's location (with your permission). The API uses multiple sources including GPS, Wi-Fi networks, and cellular towers to determine location.</p>
+            <p><strong>Accuracy Factors:</strong> Location accuracy depends on your device and environment. GPS provides the most accurate location (5-10 meters) outdoors, while Wi-Fi and cellular positioning are less accurate (20-1000 meters).</p>
+            <p><strong>Nigeria's Geographic Facts:</strong> Nigeria is located in West Africa between latitudes 4° and 14°N, and longitudes 2° and 15°E. It has a diverse geography ranging from coastal mangroves in the south to savannah in the north.</p>
+            <p><strong>Real-World Applications:</strong> Location tracking technology is used in navigation apps, delivery services, emergency response, and geographical research.</p>
+        </div>
+        
+        <footer>
+            <p>Nigeria Real-Time Location Tracker &copy; <span id="currentYear"></span> - For Educational Purposes Only</p>
+            <p>This tool demonstrates browser geolocation capabilities. Always respect privacy when working with location data.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize map centered on Nigeria
+        const map = L.map('map').setView([9.0820, 8.6753], 6);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 18
+        }).addTo(map);
+        
+        // Add Nigeria boundary overlay for better visualization
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Add marker for current location
+        let marker = null;
+        let watchId = null;
+        let isTracking = false;
+        
+        // Nigerian cities for simulation
+        const nigerianCities = [
+            { name: "Abuja", lat: 9.0765, lng: 7.3986 },
+            { name: "Lagos", lat: 6.5244, lng: 3.3792 },
+            { name: "Kano", lat: 12.0022, lng: 8.5920 },
+            { name: "Ibadan", lat: 7.3775, lng: 3.9470 },
+            { name: "Port Harcourt", lat: 4.8156, lng: 7.0498 },
+            { name: "Benin City", lat: 6.3176, lng: 5.6145 },
+            { name: "Maiduguri", lat: 11.8469, lng: 13.1571 },
+            { name: "Zaria", lat: 11.1115, lng: 7.7227 },
+            { name: "Aba", lat: 5.1167, lng: 7.3667 },
+            { name: "Jos", lat: 9.8965, lng: 8.8583 },
+            { name: "Enugu", lat: 6.4528, lng: 7.5024 },
+            { name: "Sokoto", lat: 13.0059, lng: 5.2476 }
+        ];
+        
+        // DOM Elements
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const simulateBtn = document.getElementById('simulateBtn');
+        const statusEl = document.getElementById('status');
+        const latitudeEl = document.getElementById('latitude');
+        const longitudeEl = document.getElementById('longitude');
+        const accuracyEl = document.getElementById('accuracy');
+        const cityEl = document.getElementById('city');
+        const lastUpdateEl = document.getElementById('lastUpdate');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        
+        // Set current year in footer
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+        
+        // Function to update location information
+        function updateLocationInfo(latitude, longitude, accuracy, cityName = null) {
+            latitudeEl.textContent = latitude.toFixed(6);
+            longitudeEl.textContent = longitude.toFixed(6);
+            accuracyEl.textContent = `${Math.round(accuracy)} meters`;
+            lastUpdateEl.textContent = new Date().toLocaleTimeString();
+            
+            // Determine nearest Nigerian city
+            if (!cityName) {
+                cityName = findNearestCity(latitude, longitude);
+            }
+            cityEl.textContent = cityName;
+            
+            // Update map marker
+            updateMapMarker(latitude, longitude, cityName);
+        }
+        
+        // Function to find the nearest Nigerian city
+        function findNearestCity(lat, lng) {
+            let nearestCity = "Unknown";
+            let minDistance = Infinity;
+            
+            nigerianCities.forEach(city => {
+                // Calculate distance using Haversine formula (simplified)
+                const distance = Math.sqrt(
+                    Math.pow(city.lat - lat, 2) + Math.pow(city.lng - lng, 2)
+                );
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestCity = city.name;
+                }
+            });
+            
+            return nearestCity;
+        }
+        
+        // Function to update map marker
+        function updateMapMarker(lat, lng, cityName) {
+            // Remove existing marker if present
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            
+            // Create a new marker with a custom icon
+            const greenIcon = new L.Icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+            
+            marker = L.marker([lat, lng], {icon: greenIcon}).addTo(map);
+            marker.bindPopup(`<b>${cityName}</b><br>Latitude: ${lat.toFixed(6)}<br>Longitude: ${lng.toFixed(6)}`).openPopup();
+            
+            // Center map on the new location
+            map.setView([lat, lng], 10);
+        }
+        
+        // Function to start real-time tracking
+        function startTracking() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser. This is an educational limitation.");
+                return;
+            }
+            
+            // Request high accuracy if available
+            const options = {
+                enableHighAccuracy: true,
+                maximumAge: 0,
+                timeout: 5000
+            };
+            
+            // Start watching position
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    isTracking = true;
+                    statusEl.textContent = "Active";
+                    updateLocationInfo(latitude, longitude, accuracy);
+                    updateStatusIndicator(true);
+                },
+                (error) => {
+                    console.error("Error getting location:", error);
+                    let errorMessage = "Unable to retrieve your location. ";
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage += "Permission denied. Please allow location access to use this feature.";
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage += "Location information is unavailable.";
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage += "The request to get your location timed out.";
+                            break;
+                        default:
+                            errorMessage += "An unknown error occurred.";
+                            break;
+                    }
+                    
+                    alert(errorMessage);
+                    stopTracking();
+                },
+                options
+            );
+            
+            // Update UI
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+        }
+        
+        // Function to stop tracking
+        function stopTracking() {
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            
+            isTracking = false;
+            statusEl.textContent = "Not Tracking";
+            updateStatusIndicator(false);
+            
+            // Update UI
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+        
+        // Function to simulate a Nigerian location
+        function simulateLocation() {
+            // Pick a random Nigerian city
+            const randomCity = nigerianCities[Math.floor(Math.random() * nigerianCities.length)];
+            const { lat, lng, name } = randomCity;
+            
+            // Generate a realistic accuracy value
+            const accuracy = Math.floor(Math.random() * 50) + 5;
+            
+            // Update the display
+            statusEl.textContent = "Simulated";
+            updateLocationInfo(lat, lng, accuracy, name);
+            updateStatusIndicator(false, true);
+            
+            // If we were tracking, stop it
+            if (isTracking) {
+                stopTracking();
+            }
+        }
+        
+        // Function to update status indicator
+        function updateStatusIndicator(active, simulated = false) {
+            if (simulated) {
+                statusIndicator.className = "status-indicator";
+                statusIndicator.classList.add("status-inactive");
+                statusText.textContent = "Showing Simulated Location";
+                statusIndicator.querySelector('.status-dot').className = "status-dot dot-inactive";
+                return;
+            }
+            
+            if (active) {
+                statusIndicator.className = "status-indicator";
+                statusIndicator.classList.add("status-active");
+                statusText.textContent = "Tracking Active - Real-time";
+                statusIndicator.querySelector('.status-dot').className = "status-dot dot-active";
+            } else {
+                statusIndicator.className = "status-indicator";
+                statusIndicator.classList.add("status-inactive");
+                statusText.textContent = "Tracking Inactive";
+                statusIndicator.querySelector('.status-dot').className = "status-dot dot-inactive";
+            }
+        }
+        
+        // Event Listeners
+        startBtn.addEventListener('click', startTracking);
+        stopBtn.addEventListener('click', stopTracking);
+        simulateBtn.addEventListener('click', simulateLocation);
+        
+        // Initialize with a simulated location for demonstration
+        window.addEventListener('load', () => {
+            // Show a default location (Abuja) on load
+            const defaultCity = nigerianCities[0]; // Abuja
+            updateLocationInfo(defaultCity.lat, defaultCity.lng, 25, defaultCity.name);
+            updateStatusIndicator(false, true);
+        });
+    </script>
+</body>
+</html>
